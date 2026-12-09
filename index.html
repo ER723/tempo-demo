@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tempo - AI Calendar and Project Manager (concept)</title>
+<meta name="claude:search" content="Interactive concept demo of an AI-powered team calendar and project board for a design studio. You can edit calendar events, move and add tasks with undo and redo, switch studio automations on and off by team, and chat with a simulated assistant. Looks like a clean modern work app, similar to a simplified Asana or Notion Calendar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#17181A;--mut:#5C5F66;--line:#E4E4DF;--bg:#F5F5F2;--acc:#5B4BFF;--acct:#EEEBFF;--accd:#2A1FA8}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;margin:0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:500;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.ib{width:44px;height:44px;padding:0}
+.fld{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<style>
+.cons{position:sticky;top:0;z-index:30;background:#17181A;color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 20px}
+.cons .btn{background:#2A2C30;border-color:#44474D;color:#fff}
+.cons .btn.on{background:#fff;color:#17181A}
+.pill{padding:4px 12px;border-radius:99px;font-weight:600;font-size:13px}
+.lock{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+.app{display:flex;flex-wrap:wrap;min-height:calc(100vh - 60px)}
+.side{flex:0 0 232px;padding:24px 16px;background:#FBFBF9;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:26px}
+.nav{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;font-size:15px;font-weight:500;text-align:left;width:100%}
+.nav.on{background:var(--acct);color:var(--accd)}
+.lab{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--mut);padding:0 8px 8px}
+.main{flex:999 1 560px;min-width:0;padding:24px 28px;display:flex;flex-direction:column;gap:16px}
+.ai{flex:1 1 320px;max-width:380px;padding:22px 18px;background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:14px}
+.msg{padding:10px 14px;border-radius:14px;max-width:90%;line-height:1.5;white-space:pre-wrap}
+.msg.a{align-self:flex-start;background:var(--bg)}.msg.u{align-self:flex-end;background:var(--acc);color:#fff}
+.chip{min-height:44px;text-align:left;padding:0 14px;border-radius:10px;border:1px solid var(--acc);background:#fff;color:var(--accd);font-weight:500}
+.banner{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;border-radius:12px}
+.cal{overflow-x:auto}.calin{min-width:640px;display:flex}
+.gut{flex:0 0 56px;padding-top:44px}.gut div{height:48px;font-size:11px;color:var(--mut);text-align:right;padding-right:8px;transform:translateY(-7px)}
+.cols{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.col{border-left:1px solid #EDEDE8}
+.dh{height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--mut)}
+.dh b{font-size:15px;color:var(--ink);padding:0 8px;border-radius:12px}.dh b.td{background:var(--acc);color:#fff}
+.slots{position:relative;height:432px;border-top:1px solid #EDEDE8;cursor:cell;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 47px,#EDEDE8 47px,#EDEDE8 48px)}
+.ev{position:absolute;border-radius:8px;padding:3px 7px;font-size:12px;line-height:1.25;overflow:hidden;text-align:left;border:1px solid;cursor:pointer}
+.ev.sel{outline:3px solid var(--ink);outline-offset:1px}
+.bgrid{min-width:760px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
+.bcol{background:#ECECE7;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:120px}
+.bc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;cursor:grab}
+.tag{font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px}
+.sw{width:48px;height:44px;border:0;background:transparent;padding:0;flex:0 0 48px;display:flex;align-items:center;justify-content:center}
+.sw i{display:block;width:40px;height:24px;border-radius:12px;background:#B8BAC0;position:relative}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked=true] i{background:var(--acc)}.sw[aria-checked=true] i::after{left:19px}
+.rule{display:flex;gap:4px;align-items:flex-start;padding:6px 0;border-top:1px solid #EDEDE8}
+.ai-b{font-size:10px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:5px;background:var(--acct);color:var(--accd);margin-left:6px}
+.live-b{font-size:10px;font-weight:700;padding:1px 6px;border-radius:5px;background:#D9F2EC;color:#0B5C4B;margin-left:6px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:40;background:#17181A;color:#fff;border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:12px;max-width:min(560px,92vw)}
+.toast .btn{min-height:40px;background:#2A2C30;border-color:#44474D;color:#fff}
+.chipf{min-height:44px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:#fff}
+.chipf.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:500}
+.seg button.on{background:var(--acct);border-color:var(--acc);color:var(--accd)}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 20px;background:#fff;border-bottom:1px solid var(--line);min-height:60px}
+.brand{position:relative}
+.bb{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px 0 8px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:15px}
+.lg{width:30px;height:30px;border-radius:8px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;font-family:'Space Grotesk',sans-serif}
+.bm{display:none;position:absolute;right:0;top:100%;padding-top:6px;z-index:25;min-width:240px}
+.bm>div{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:6px}
+.brand:hover .bm,.brand:focus-within .bm,.brand.open .bm{display:block}
+.mi{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;text-align:left;position:relative;cursor:pointer}
+.mi:hover:not(:disabled){background:var(--bg)}.mi:disabled{opacity:.4;cursor:default}.mi:focus-within{outline:2px solid var(--acc)}
+.vh{position:absolute;opacity:0;width:1px;height:1px;overflow:hidden}
+.plink{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 8px;border:0;border-radius:10px;background:none;text-align:left}
+.plink:hover,.plink.on{background:#EEEEE9}
+.lk{background:none;border:0;padding:0 8px 8px;text-align:left;color:var(--mut);font-size:11px;font-weight:600;letter-spacing:.06em;min-height:28px}
+.bar{height:8px;border-radius:4px;background:#E8E8E3;margin:8px 0}.bar i{display:block;height:8px;border-radius:4px}
+.pcard{text-align:left;padding:16px;display:flex;flex-direction:column;gap:4px;cursor:pointer;width:100%}
+.trow{display:grid;grid-template-columns:1.5fr 2fr 1.1fr .8fr 1.3fr;gap:12px;align-items:center;padding:10px 16px;width:100%;border:0;border-top:1px solid #EDEDE8;background:none;text-align:left}
+button.trow:hover{background:var(--bg)}
+.thead{font-size:12px;color:var(--mut);font-weight:600;border-top:0}
+.row2{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #EDEDE8;flex-wrap:wrap}
+.cb{width:44px;height:44px;border:0;background:none;display:flex;align-items:center;justify-content:center;flex:0 0 44px}
+.cb i{width:22px;height:22px;border:2px solid #8A8D93;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff}
+.cb[aria-checked=true] i{background:#1E9E86;border-color:#1E9E86}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+</style>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IC={cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',board:'<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="13" rx="1.5"/>',bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>',spark:'<path d="M12 2l2.2 6.3L21 10l-6.8 1.7L12 18l-2.2-6.3L3 10l6.8-1.7L12 2z"/>',left:'<path d="M19 12H5M11 6l-6 6 6 6"/>',right:'<path d="M5 12h14M13 6l6 6-6 6"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/>',check:'<path d="m5 12 5 5 9-10"/>'};
+const I=(n,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const PEOPLE={Mia:['#E9E6FF','#2A1FA8','#5B4BFF'],Jon:['#D9F2EC','#0B5C4B','#1E9E86'],Priya:['#FFE6D6','#8A3A0A','#E8743B'],Leo:['#E3EEFB','#14487F','#2F7BD0']};
+const NAMES=Object.keys(PEOPLE),DAYS=['Mon','Tue','Wed','Thu','Fri'],COLN=['To do','In progress','Review','Done'];
+const PROJ={Lumen:['#E9E6FF','#2A1FA8'],Orchid:['#FFE6D6','#8A3A0A'],Atlas:['#D9F2EC','#0B5C4B']};
+const fmt=h=>{const a=Math.floor(h);return(a>12?a-12:a)+':'+(h%1?'30':'00')+(a>=12?' PM':' AM')};
+
+/* ---- studio automation library, grouped by team (researched from agency PM tools: intake, briefs, proofing, capacity, time, billing) ---- */
+const TEAMS=[
+['ops','Studio leadership',[
+['ops1',1,'A new inquiry arrives','Score fit against capacity and margin, then suggest accept, decline or a start date'],
+['ops2',1,'Anyone drops under 70% or goes over 100% utilization','Alert leadership with rebalancing options'],
+['ops3',0,'A project reaches 80% of its budget','Warn leads and propose scope or schedule changes'],
+['ops4',1,'Every Monday, 8:00 AM','Send a studio digest: wins, risks, cash forecast']]],
+['acc','Account and client services',[
+['acc1',1,'A client submits the intake form','Qualify the request, create the project from a template, assign an account lead'],
+['acc2',0,'A proposal is approved','Schedule kickoff with client and team, send the onboarding pack'],
+['acc3',1,'A client stays silent 3 days after a review request','Draft a polite nudge for the account lead to send'],
+['acc4',1,'Feedback asks for work beyond scope','Draft a change order with estimated hours']]],
+['pm','Project and production management',[
+['pm1',1,'A brief is approved','Generate tasks, durations and dependencies from the project template'],
+['pm2',1,'Two bookings collide for one person','Flag it and propose the least disruptive reschedule'],
+['pm3',1,'A task slips or a deadline looks at risk','Notify the owner and suggest a recovery plan'],
+['pm4',1,'Every Friday, 3:00 PM','Compile a status update per client from board progress']]],
+['cr','Creative direction and design',[
+['cr1',0,'A designer uploads a new file version','Archive the previous one, open a proofing round, notify reviewers'],
+['cr2',0,'A task moves to Review','Notify the client, hold a review slot, start a 48-hour feedback timer'],
+['cr3',1,'Client comments arrive on a design','Summarize and group them into a checklist of changes'],
+['cr4',0,'A design is approved','Export assets with naming conventions and hand off to production']]],
+['str','Strategy and research',[
+['str1',1,'A kickoff is scheduled','Prepare a research pack: competitors, audience notes, similar past work'],
+['str2',1,'A workshop or interview ends','Transcribe it and pull out insights and action items'],
+['str3',1,'A positioning draft is saved','Check it against the brief and flag gaps'],
+['str4',0,'A research task is marked done','Share an insight summary with design and copy']]],
+['cp','Copy and content',[
+['cp1',0,'A design concept is approved','Create copy tasks for each deliverable'],
+['cp2',1,'A draft is marked ready','Check tone against the brand guide, spelling and claims'],
+['cp3',0,'The client edits copy','Track the changes and sync them into the layouts'],
+['cp4',1,'A content calendar slot opens','Suggest topics based on the project themes']]],
+['dev','Motion and development',[
+['dev1',0,'A design hand-off is ready','Create dev tickets with specs and assets linked'],
+['dev2',0,'A pull request is merged','Update the task status and notify QA'],
+['dev3',0,'A render or build finishes','Post the preview link and move the task to Review'],
+['dev4',0,'Staging is deployed','Book a client walkthrough and attach the sign-off checklist']]],
+['fin','Finance and admin',[
+['fin1',0,'A milestone is completed','Draft an invoice for approval'],
+['fin2',1,'Time entries are missing at end of day','Prefill the timesheet from calendar and task activity'],
+['fin3',0,'An invoice is 7 days overdue','Send a reminder, escalate at 14 days'],
+['fin4',1,'A project closes','Generate a profitability report: budget vs. actual']]]];
+const RULES=TEAMS.flatMap(t=>t[2].map(r=>({id:r[0],team:t[0],ai:r[1],when:r[2],then:r[3]})));
+const CONTR=40,ADMIN=4,MEET=3,TASKH=8;
+const PER={Mia:{role:'Senior designer',other:14,off:'None this week',skills:['Branding','Packaging','Illustration']},Jon:{role:'Strategist',other:6,off:'None this week',skills:['Research','Naming','Workshops']},Priya:{role:'Project manager',other:14,off:'None this week',skills:['Planning','QA','Client operations']},Leo:{role:'Account lead',other:12,off:'Day off Mon 14 Dec',skills:['Client comms','Scoping','Presentations']}};
+const PD={
+Lumen:{name:'Lumen Co. rebrand',client:'Lumen Co.',type:'Brand identity',start:'Dec 7',end:'Jan 22',budgetH:240,loggedH:96,fee:'$18,000',contact:'Alex Rivera, Brand Director',lead:'Leo',phase:'Concept',risks:['Client feedback may exceed the 2 rounds in scope','Printer needs final dielines by Jan 8']},
+Orchid:{name:'Orchid Café identity',client:'Orchid Café',type:'Identity and menus',start:'Dec 10',end:'Jan 15',budgetH:160,loggedH:38,fee:'$11,500',contact:'Maya Chen, Owner',lead:'Leo',phase:'Discovery',risks:['Owner availability for workshops is limited']},
+Atlas:{name:'Atlas packaging',client:'Atlas Foods',type:'Packaging',start:'Nov 16',end:'Dec 22',budgetH:120,loggedH:104,fee:'$9,200',contact:'Jordan Pike, Marketing Lead',lead:'Priya',phase:'Production',risks:['Label copy still being edited','Print slot booked for Dec 23']}};
+const pkeys=()=>Object.keys(PD);
+const evProj=e=>pkeys().find(k=>e.t.includes(k))||null;
+const MON={Dec:[2026,11],Jan:[2027,0]},TODAY=new Date(2026,11,9);
+const dueD=t=>{const[m,d]=t.split(' ');return new Date(MON[m][0],MON[m][1],+d)};
+const daysTo=t=>Math.round((dueD(t)-TODAY)/864e5);
+const WIRED={pm1:'Plan a project from a brief',pm2:'Calendar conflict banner',cr2:'Move a card to Review',fin1:'Move a card to Done'};
+
+const FEATS=[
+['Smart scheduling and conflict fixing','Finds clashes and moves meetings to the best free slot.'],
+['Project plan from a brief','Turns a brief into tasks, owners, durations and dates.'],
+['Workload balancing','Spots overload early and suggests who can take work.'],
+['Meeting notes to tasks','Listens to notes or transcripts and creates follow-ups.'],
+['Feedback summarizer','Groups client comments into one clear change list.'],
+['Deadline risk alerts','Warns before a project slips, with a recovery plan.'],
+['Automatic client updates','Drafts weekly status emails from real progress.'],
+['Time entry prefill','Fills timesheets from calendar and task activity.'],
+['Natural-language assistant','Ask or tell the app things in plain words.'],
+['Quote and estimate helper','Suggests hours and price from similar past projects.'],
+['Profitability forecast','Predicts margin per project before it overruns.']];
+
+const seed=()=>{const on={};TEAMS.forEach(t=>t[2].forEach(r=>on[r[0]]=!!r[1]));['pm1','pm2','cr2','fin1','ops3'].forEach(k=>on[k]=true);return{
+events:[
+{id:1,d:0,s:10,e:11,t:'Kickoff: Lumen Co.',w:'Mia'},{id:2,d:0,s:14,e:15.5,t:'Moodboard sync',w:'Jon'},
+{id:3,d:1,s:9.5,e:11,t:'Logo exploration',w:'Mia'},{id:4,d:1,s:13,e:14,t:'Orchid Café call',w:'Leo'},
+{id:5,d:2,s:11,e:12,t:'Brand audit review',w:'Jon'},{id:6,d:2,s:14,e:15,t:'Design crit',w:'Priya'},
+{id:7,d:2,s:14.5,e:16,t:'Prototype handoff',w:'Priya'},{id:8,d:3,s:10,e:12,t:'Packaging mockups',w:'Mia'},
+{id:9,d:4,s:15,e:16,t:'Client update',w:'Leo'}],
+cards:[
+{id:1,t:'Lumen: packaging dielines',p:'Lumen',w:'Mia',due:'Dec 14',c:0},{id:2,t:'Orchid: audit existing brand',p:'Orchid',w:'Jon',due:'Dec 11',c:0},
+{id:3,t:'Lumen: logo exploration',p:'Lumen',w:'Mia',due:'Dec 10',c:1},{id:4,t:'Atlas: label copy edits',p:'Atlas',w:'Priya',due:'Dec 12',c:1},
+{id:5,t:'Lumen: moodboard v2',p:'Lumen',w:'Jon',due:'Dec 9',c:2},{id:6,t:'Lumen: kickoff deck',p:'Lumen',w:'Leo',due:'Dec 7',c:3}],
+rules:on,log:[],nid:100,ms:{Lumen:[{t:'Kickoff meeting',d:'Dec 7',x:1},{t:'Moodboard approved',d:'Dec 11',x:0},{t:'Logo direction approved',d:'Dec 18',x:0},{t:'Packaging dielines to printer',d:'Jan 8',x:0},{t:'Final delivery',d:'Jan 22',x:0}],Orchid:[{t:'Discovery workshop',d:'Dec 14',x:0},{t:'Brand strategy signed off',d:'Dec 18',x:0},{t:'Identity presented',d:'Dec 22',x:0},{t:'Final files delivered',d:'Jan 15',x:0}],Atlas:[{t:'Dielines approved',d:'Dec 4',x:1},{t:'Label copy approved',d:'Dec 14',x:0},{t:'Print proof signed off',d:'Dec 18',x:0},{t:'Delivery to printer',d:'Dec 22',x:0}]}}};
+
+/* ---- state ---- */
+let D=seed(),past=[],future=[];
+const intro=()=>[{r:'a',t:'Hi, I watch the calendar and the board. Tap a suggestion or type your own request. Everything I do can be undone.'}];
+const S={view:'cal',sel:null,filter:'all',msgs:intro(),toast:null,interest:{},addOpen:false,drag:null,hideL:false,hideR:false,proj:null,person:null,menu:false,logo:null};
+let tt=0;
+
+/* ---- undo / redo ---- */
+function commit(msg,fn){past.push(JSON.stringify(D));if(past.length>60)past.shift();future=[];fn();say(typeof msg==='function'?msg():msg);render()}
+function undo(){if(!past.length)return false;future.push(JSON.stringify(D));D=JSON.parse(past.pop());S.sel=null;say('Undone');render();return true}
+function redo(){if(!future.length)return;past.push(JSON.stringify(D));D=JSON.parse(future.pop());S.sel=null;say('Redone');render()}
+function say(m,undoable){S.toast={m,u:undoable!==false&&past.length>0};clearTimeout(tt);const k=S.toast;tt=setTimeout(()=>{if(S.toast===k){S.toast=null;render()}},7000)}
+
+/* ---- helpers ---- */
+const overlap=(a,b)=>a.w===b.w&&a.d===b.d&&a.s<b.e&&b.s<a.e&&a.id!==b.id;
+function conflicts(){const o=[];D.events.forEach((a,i)=>D.events.slice(i+1).forEach(b=>{if(overlap(a,b))o.push([a,b])}));return o}
+function findSlot(w,dur,d0,s0,skip){for(let d=d0;d<5;d++)for(let s=(d===d0?s0:9);s+dur<=18;s+=.5){if(!D.events.some(x=>x.id!==skip&&x.w===w&&x.d===d&&x.s<s+dur&&s<x.e))return{d,s}}return null}
+function pH(n){const evs=D.events.filter(e=>e.w===n),open=D.cards.filter(c=>c.w===n&&c.c<3),alloc={};const add=(k,h)=>alloc[k]=(alloc[k]||0)+h;
+ evs.forEach(e=>add(evProj(e)||'Meetings & other',e.e-e.s));open.forEach(c=>add(c.p,TASKH));add('Other client work',PER[n].other);
+ const committed=Object.values(alloc).reduce((a,b)=>a+b,0),avail=CONTR-ADMIN-MEET;return{alloc,committed,avail,evs,open,pct:Math.round(committed/avail*100)}}
+function load(){const o={};NAMES.forEach(n=>o[n]=pH(n).pct);return o}
+function lightest(){const l=load();return NAMES.slice().sort((a,b)=>l[a]-l[b])}
+function fire(id,text){if(D.rules[id]){D.log.unshift({id,text});D.log=D.log.slice(0,12);return true}return false}
+const pill=(t,b,c)=>`<span class="tag" style="background:${b};color:${c}">${t}</span>`;
+const stat=p=>p>100?['Over-allocated','#FFE1D6','#8A2C0A']:p>=70?['Healthy','#D9F2EC','#0B5C4B']:['Under-used','#E3EEFB','#14487F'];
+const bar=(p,c)=>`<div class="bar"><i style="width:${Math.min(p,100)}%;background:${c}"></i></div>`;
+function pinfo(k){const pd=PD[k],cs=D.cards.filter(c=>c.p===k),done=cs.filter(c=>c.c===3).length,open=cs.length-done,prog=cs.length?Math.round(done/cs.length*100):0,fc=pd.loggedH+open*TASKH,used=Math.round(pd.loggedH/pd.budgetH*100),dl=daysTo(pd.end),over=cs.filter(c=>c.c<3&&daysTo(c.due)<0).length;
+ const why=[];if(fc>pd.budgetH)why.push('Forecast hours exceed the budget');if(over)why.push(over+' overdue task'+(over>1?'s':''));if(dl<=14&&prog<50)why.push('Deadline within 14 days and under 50% complete');
+ return{pd,cs,done,open,prog,fc,used,dl,over,why,risk:why.length>0}}
+const spill=p=>p.risk?pill('At risk','#FFE1D6','#8A2C0A'):pill('On track','#D9F2EC','#0B5C4B');
+const tile=(l,v,s2)=>`<div class="card" style="padding:14px 16px"><div style="font-size:12px;color:var(--mut)">${l}</div><div style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600;margin:2px 0">${v}</div><div style="font-size:12px;color:var(--mut)">${s2}</div></div>`;
+const back=(a,t)=>`<div><button class="btn" data-act="${a}">${I('left')}${t}</button></div>`;
+const mvBtns=c=>`<button class="btn ib" data-act="mv" data-id="${c.id}" data-dir="-1" aria-label="Move back" ${c.c===0?'disabled':''}>${I('left')}</button><button class="btn ib" data-act="mv" data-id="${c.id}" data-dir="1" aria-label="Move forward" ${c.c===3?'disabled':''}>${I('right')}</button>`;
+const tagC=p=>PROJ[p]||['#ECECE7','#17181A'];
+
+/* ---- actions ---- */
+function moveCard(id,dir){const c=D.cards.find(x=>x.id===id);if(!c)return;const n=c.c+dir;if(n<0||n>3)return;let note='';
+ commit(()=>'Moved “'+c.t+'” to '+COLN[n]+(note?'. '+note:''),()=>{c.c=n;if(n===2&&fire('cr2','Review started for “'+c.t+'”: client notified, review slot held Thu 11:00 AM, 48-hour feedback timer on.'))note='Automation: client notified, review slot held.';
+  if(n===3&&fire('fin1','“'+c.t+'” completed: invoice draft created for approval.'))note='Automation: invoice draft created.'});
+}
+function fixConflicts(){const cs=conflicts();if(!cs.length)return 'No conflicts right now. Everyone is clear.';const lines=[];
+ commit('Conflicts resolved',()=>{cs.forEach(([a,b])=>{const m=a.s<=b.s?b:a;const sl=findSlot(m.w,m.e-m.s,m.d,m.s,m.id);if(sl){lines.push(m.t+' to '+DAYS[sl.d]+' '+fmt(sl.s));m.d=sl.d;m.s=sl.s;m.e=sl.s+(m.e-m.s)}});fire('pm2','Conflict fixed: '+lines.join('; ')+'. Attendees notified.')});
+ return 'Fixed '+cs.length+' conflict'+(cs.length>1?'s':'')+': moved '+lines.join(' and ')+'. The owner is free at that time, and I notified the attendees. Use Undo if you prefer the old slot.'}
+function planProject(text){const m=text.match(/plan\s+(?:the\s+)?(.+?)(?:\s+(?:rebrand|project|campaign))?[?.!]*$/i);let name=(m&&m[1]&&m[1].length<30)?m[1].replace(/^./,x=>x.toUpperCase()):'New project';const key=name.split(' ')[0];
+ if(!PD[key])PD[key]={name:name+' project',client:name,type:'New project',start:'Dec 14',end:'Jan 30',budgetH:120,loggedH:0,fee:'[Fee to be set]',contact:'[Client contact]',lead:'Leo',phase:'Planning',risks:[]};
+ const ppl=lightest(),steps=[['moodboard','Dec 15'],['palette + type','Dec 17'],['logo routes','Dec 18'],['client presentation','Dec 22']];
+ commit('Plan added for '+name,()=>{steps.forEach((s,i)=>D.cards.push({id:D.nid++,t:key+': '+s[0],p:key,w:ppl[i%ppl.length],due:s[1],c:0,ai:1}));
+  [['Mia',2],['Jon',2],['Leo',1.5]].forEach(([w,h])=>{const sl=findSlot(w,h,1,9);if(sl)D.events.push({id:D.nid++,d:sl.d,s:sl.s,e:sl.s+h,t:'Focus: '+key,w,ai:1})});fire('pm1','Brief approved for '+name+': 4 tasks and 3 focus blocks created.')});
+ return 'Drafted a 4-step plan for '+name+' and added the tasks to the board, split by current workload. I also booked three focus blocks around existing meetings. All of it is undoable.'}
+function bookFocus(){const w=lightest().includes('Mia')?'Mia':NAMES[0];const sl=findSlot(w,2,1,9);if(!sl)return 'The week is full for '+w+'.';
+ commit('Focus block booked',()=>D.events.push({id:D.nid++,d:sl.d,s:sl.s,e:sl.s+2,t:'Focus block',w,ai:1}));return 'Booked a 2-hour focus block for '+w+' on '+DAYS[sl.d]+' at '+fmt(sl.s)+', the first fully free slot.'}
+function statusUpdate(){const L=D.cards.filter(c=>c.p==='Lumen'),n=c=>L.filter(x=>x.c===c);const nm=a=>a.map(x=>x.t.replace('Lumen: ','')).join(', ')||'nothing yet';
+ return 'Draft for Lumen Co.: “Hi team, this week we completed '+nm(n(3))+'. In review: '+nm(n(2))+'. In progress: '+nm(n(1))+'. Coming up: '+nm(n(0))+'. Is there anything you would like us to prioritize?” Want me to schedule it for Friday 3 PM?'}
+function capacity(){const l=load();const s=NAMES.slice().sort((a,b)=>l[a]-l[b]);return 'Capacity this week: '+s.map(n=>n+' '+l[n]+'%').join(', ')+'. '+s[0]+' has the most room, '+s[s.length-1]+' the least.'}
+function ask(text){text=text.trim();if(!text)return;const t=text.toLowerCase();S.msgs.push({r:'u',t:text});let o;
+ if(/undo|revert|go back/.test(t))o=undo()?'Undone. The last change is reverted.':'Nothing to undo yet.';
+ else if(/conflict|clash|overlap|fix|double/.test(t))o=fixConflicts();
+ else if(/focus|deep work|heads.?down/.test(t))o=bookFocus();
+ else if(/update|status|report|summar/.test(t))o=statusUpdate();
+ else if(/capacity|free|busy|workload|who/.test(t))o=capacity();
+ else if(/plan|brief|rebrand|project|kick/.test(t))o=planProject(text);
+ else o='In this concept I can fix conflicts, plan a project ("plan the Orchid Café rebrand"), book focus time, draft a client update, show who has capacity, or undo. The real product would use a language model that reads your calendar and board.';
+ S.msgs.push({r:'a',t:o});render()}
+
+/* ---- views ---- */
+const opts=(a,v)=>a.map(([x,l])=>`<option value="${x}"${String(x)===String(v)?' selected':''}>${esc(l)}</option>`).join('');
+const HOURS=[];for(let h=9;h<=18;h+=.5)HOURS.push([h,fmt(h)]);
+function calView(){const cs=conflicts(),cids=new Set(cs.flat().map(e=>e.id));let h='';
+ if(cs.length&&D.rules.pm2)h+=`<div class="banner" style="background:#FFF1E8;border:1px solid #F4B88F;color:#7C2D12"><div style="flex:1 1 240px"><b>${cs.length} scheduling conflict${cs.length>1?'s':''}.</b> ${esc(cs[0][0].w)} has “${esc(cs[0][0].t)}” and “${esc(cs[0][1].t)}” overlapping on ${DAYS[cs[0][0].d]}.</div><button class="btn pri" data-act="fix">${I('spark')}Ask Tempo to fix it</button></div>`;
+ const se=D.events.find(e=>e.id===S.sel);
+ if(se)h+=`<div class="card" style="padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:end">
+ <label style="flex:1 1 180px;font-size:12px;color:var(--mut)">Title<br><input class="fld" style="width:100%" data-f="t" value="${esc(se.t)}"></label>
+ <label style="font-size:12px;color:var(--mut)">Owner<br><select class="fld" data-f="w">${opts(NAMES.map(n=>[n,n]),se.w)}</select></label>
+ <label style="font-size:12px;color:var(--mut)">Day<br><select class="fld" data-f="d">${opts(DAYS.map((n,i)=>[i,n]),se.d)}</select></label>
+ <label style="font-size:12px;color:var(--mut)">Start<br><select class="fld" data-f="s">${opts(HOURS.slice(0,-1),se.s)}</select></label>
+ <label style="font-size:12px;color:var(--mut)">End<br><select class="fld" data-f="e">${opts(HOURS.slice(1),se.e)}</select></label>
+ <button class="btn" data-act="evdel">${I('trash')}Delete</button><button class="btn" data-act="evclose">Done</button></div>`;
+ const cols=DAYS.map((dn,d)=>{const ev=D.events.filter(e=>e.d===d).map(e=>{const c=e.ai?['#fff','#2A1FA8','#5B4BFF']:PEOPLE[e.w],isC=cids.has(e.id),off=D.events.some(x=>x.id<e.id&&overlap(x,e));
+  return `<button class="ev${S.sel===e.id?' sel':''}" data-act="evsel" data-id="${e.id}" style="top:${(e.s-9)*48+1}px;height:${(e.e-e.s)*48-2}px;left:${off?17:3}px;width:calc(100% - ${off?20:6}px);background:${c[0]};color:${c[1]};border-color:${isC?'#C2410C':c[2]};border-width:${isC?2:1}px;${e.ai?'border-style:dashed;':''}${off?'z-index:2;box-shadow:0 3px 8px rgba(0,0,0,.18);':''}"><b>${esc(e.t)}</b><br>${fmt(e.s)} – ${fmt(e.e)}</button>`}).join('');
+  return `<div class="col"><div class="dh">${dn}<b class="${d===2?'td':''}">${7+d}</b></div><div class="slots" data-act="slot" data-d="${d}">${ev}</div></div>`}).join('');
+ h+=`<div class="card cal"><div class="calin"><div class="gut">${[9,10,11,12,13,14,15,16,17].map(x=>`<div>${fmt(x)}</div>`).join('')}</div><div class="cols">${cols}</div></div></div>
+ <div style="font-size:12px;color:var(--mut)">Click an event to edit, move or delete it. Click an empty slot to add one. Dashed boxes were booked by the assistant.</div>`;return h}
+
+function boardView(){const nOn=['cr2','fin1'].filter(k=>D.rules[k]).length;
+ let h=`<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">${S.addOpen?`<form data-form="add" style="display:flex;flex-wrap:wrap;gap:8px;flex:1"><input class="fld" name="t" required placeholder="New task title" aria-label="Task title" style="flex:1 1 220px"><select class="fld" name="p" aria-label="Project">${opts(pkeys().map(x=>[x,x]),'Lumen')}</select><button class="btn pri">Add (auto-assigned by capacity)</button><button type="button" class="btn" data-act="addclose">Cancel</button></form>`:`<button class="btn pri" data-act="addopen">+ Add task</button>`}
+ <span style="font-size:13px;color:var(--mut)">Use the arrows, or drag a card, to move it either way.</span></div>
+ <div class="banner" style="background:var(--acct);border:1px solid #CFC9FF;color:var(--accd)">${I('bolt')}<span><b>Automations running here:</b> ${nOn?[D.rules.cr2?'Review: client notified and review slot held':'',D.rules.fin1?'Done: invoice draft created':''].filter(Boolean).join(' · '):'none (turn them on in Automations)'}</span></div>
+ <div style="overflow-x:auto"><div class="bgrid">`;
+ COLN.forEach((n,i)=>{const cs=D.cards.filter(c=>c.c===i);h+=`<div class="bcol" data-col="${i}"><div style="display:flex;justify-content:space-between;font-weight:600;font-size:13px;padding:2px 4px"><span>${n}</span><span style="color:var(--mut)">${cs.length}</span></div>`+
+ cs.map(c=>{const t=tagC(c.p);return `<div class="bc" draggable="true" data-id="${c.id}" style="${c.ai?'border-color:var(--acc);box-shadow:0 0 0 2px var(--acct)':''}"><div style="font-weight:500;line-height:1.35">${esc(c.t)}${c.ai?'<span class="ai-b">AI</span>':''}</div>
+ <div style="display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap"><span class="tag" style="background:${t[0]};color:${t[1]}">${esc(c.p)}</span><span style="font-size:12px;color:var(--mut);flex:1">${esc(c.w)} · ${esc(c.due)}</span></div>
+ <div style="display:flex;gap:6px;margin-top:8px"><button class="btn ib" data-act="mv" data-id="${c.id}" data-dir="-1" aria-label="Move back to ${COLN[c.c-1]||''}" ${c.c===0?'disabled':''}>${I('left')}</button><button class="btn ib" data-act="mv" data-id="${c.id}" data-dir="1" aria-label="Move forward to ${COLN[c.c+1]||''}" ${c.c===3?'disabled':''}>${I('right')}</button><span style="flex:1"></span><button class="btn ib" data-act="cdel" data-id="${c.id}" aria-label="Delete task">${I('trash')}</button></div></div>`}).join('')+`</div>`});
+ return h+`</div></div>`}
+
+function autoView(){const on=RULES.filter(r=>D.rules[r.id]).length,f=S.filter;
+ let h=`<div class="card" style="padding:16px;display:flex;flex-wrap:wrap;gap:14px;align-items:center"><div style="flex:1 1 280px"><b style="font-size:16px">${on} of ${RULES.length} automations on</b><div style="color:var(--mut);margin-top:2px">${RULES.filter(r=>r.ai).length} use AI to decide or draft. Tags marked “Live in demo” really run when you use the Board, Calendar or Assistant.</div></div>
+ <div class="seg"><button data-act="allon">All on</button><button data-act="alloff">All off</button></div></div>
+ <div class="seg" role="group" aria-label="Filter by team"><button class="${f==='all'?'on':''}" data-act="filt" data-t="all">All teams</button>${TEAMS.map(t=>`<button class="${f===t[0]?'on':''}" data-act="filt" data-t="${t[0]}">${esc(t[1])}</button>`).join('')}</div>
+ <div class="card" style="padding:14px 16px"><b>Live activity</b>${D.log.length?D.log.slice(0,5).map(l=>`<div style="padding:6px 0;border-top:1px solid #EDEDE8;display:flex;gap:8px">${I('bolt',16)}<span>${esc(l.text)}</span></div>`).join(''):'<div style="color:var(--mut);margin-top:4px">Nothing yet. Move a card to Review or Done on the Board, or ask the assistant to fix a conflict.</div>'}</div>
+ <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px">`;
+ TEAMS.filter(t=>f==='all'||f===t[0]).forEach(t=>{const rs=RULES.filter(r=>r.team===t[0]),n=rs.filter(r=>D.rules[r.id]).length;
+  h+=`<section class="card" style="padding:14px 16px"><div style="display:flex;align-items:center;gap:8px;justify-content:space-between"><h3 style="font-size:16px">${esc(t[1])}</h3><span style="color:var(--mut);font-size:12px">${n}/${rs.length} on</span></div>`+rs.map(r=>`<div class="rule"><button class="sw" role="switch" aria-checked="${!!D.rules[r.id]}" aria-label="${esc(r.when)}" data-act="tg" data-id="${r.id}"><i></i></button><div style="flex:1;padding-top:10px"><div><span style="color:var(--mut);font-size:12px;font-weight:600">WHEN</span> ${esc(r.when)}${r.ai?'<span class="ai-b">AI</span>':''}${WIRED[r.id]?'<span class="live-b">Live in demo</span>':''}</div><div style="margin-top:2px"><span style="color:var(--mut);font-size:12px;font-weight:600">THEN</span> ${esc(r.then)}</div>${WIRED[r.id]?`<div style="font-size:12px;color:var(--mut);margin-top:2px">Try it: ${WIRED[r.id]}</div>`:''}</div></div>`).join('')+`</section>`});
+ return h+`</div>`}
+
+function projsView(){return `<div style="color:var(--mut)">Sample data. Click a project to see its full detail.</div><div class="grid2">${pkeys().map(k=>{const p=pinfo(k);return `<button class="card pcard" data-act="proj" data-p="${esc(k)}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><b style="font-size:16px">${esc(p.pd.name)}</b>${spill(p)}</div><div style="color:var(--mut)">${esc(p.pd.client)} · ${esc(p.pd.type)}</div>${bar(p.prog,'var(--acc)')}<div style="display:flex;justify-content:space-between;font-size:13px"><span>${p.done}/${p.cs.length} tasks done</span><span>Due ${p.pd.end} (${p.dl} days)</span></div><div style="font-size:13px;color:var(--mut)">Budget used ${p.used}% · Lead ${esc(p.pd.lead)}</div></button>`}).join('')}</div>`}
+function projView(){const k=S.proj,p=pinfo(k),pd=p.pd,meet=D.events.filter(e=>evProj(e)===k).sort((a,b)=>a.d-b.d||a.s-b.s),rev=p.cs.filter(c=>c.c===2),ms=D.ms[k]||[];
+ const team=[...new Set(p.cs.map(c=>c.w).concat(meet.map(e=>e.w),[pd.lead]))],logs=D.log.filter(l=>l.text.includes(pd.client)||l.text.includes(k+':')||l.text.includes(k));
+ let h=back('projs','All projects');
+ if(p.used>=80&&D.rules.ops3)h+=`<div class="banner" style="background:#FFF1E8;border:1px solid #F4B88F;color:#7C2D12">${I('bolt')}<span><b>Budget alert:</b> ${p.used}% of hours used. The “project reaches 80% of budget” automation is on.</span></div>`;
+ h+=`<div class="tiles">${tile('Status',spill(p),p.why.length?esc(p.why[0]):'Nothing flagged')}${tile('Progress',p.prog+'%',p.done+' of '+p.cs.length+' tasks done')}${tile('Deadline',pd.end,p.dl+' days left')}${tile('Budget used',p.used+'%',pd.loggedH+' of '+pd.budgetH+' hours')}${tile('Forecast',Math.round(p.fc/pd.budgetH*100)+'%',p.fc+' hours at completion')}</div><div class="grid2">`;
+ h+=`<section class="card" style="padding:14px 16px"><h3 style="font-size:16px">Milestones</h3>${ms.map((m,i)=>`<div class="row2" style="padding:0"><button class="cb" role="checkbox" aria-checked="${!!m.x}" aria-label="${esc(m.t)}" data-act="ms" data-p="${esc(k)}" data-i="${i}"><i>${m.x?I('check',14):''}</i></button><div style="flex:1"><div style="${m.x?'text-decoration:line-through;color:var(--mut)':''}">${esc(m.t)}</div><div style="font-size:12px;color:var(--mut)">${m.d}</div></div></div>`).join('')}<div style="font-size:12px;color:var(--mut);margin-top:6px">Completing one can trigger the invoice-draft automation.</div></section>`;
+ h+=`<section class="card" style="padding:14px 16px"><h3 style="font-size:16px">Tasks (${p.cs.length})</h3>${p.cs.length?p.cs.map(c=>`<div class="row2"><div style="flex:1 1 150px"><div>${esc(c.t.replace(k+': ',''))}</div><div style="font-size:12px;color:var(--mut)">${esc(c.w)} · due ${esc(c.due)} · ${COLN[c.c]}</div></div>${mvBtns(c)}</div>`).join(''):'<div style="color:var(--mut)">No tasks yet. Ask the assistant to plan this project.</div>'}</section>`;
+ h+=`<section class="card" style="padding:14px 16px"><h3 style="font-size:16px">Budget and time</h3><div style="margin-top:8px;font-size:13px">Logged ${pd.loggedH} h of ${pd.budgetH} h</div>${bar(p.used,p.used>=80?'#C2410C':'var(--acc)')}<div style="font-size:13px">Forecast ${p.fc} h ${p.fc>pd.budgetH?'(over budget)':'(within budget)'}</div>${bar(Math.round(p.fc/pd.budgetH*100),p.fc>pd.budgetH?'#C2410C':'#1E9E86')}<div style="font-size:13px;color:var(--mut)">Fee ${esc(pd.fee)} · forecast counts ${TASKH} h per open task</div></section>`;
+ h+=`<section class="card" style="padding:14px 16px"><h3 style="font-size:16px">Team</h3>${team.map(n=>{const st=stat(pH(n).pct);return `<button class="plink" data-act="person" data-n="${n}"><span style="flex:1">${n} <span style="color:var(--mut);font-size:12px">${PER[n].role}${n===pd.lead?' · lead':''}</span></span>${pill(pH(n).pct+'%',st[1],st[2])}</button>`}).join('')}</section>`;
+ h+=`<section class="card" style="padding:14px 16px"><h3 style="font-size:16px">Meetings this week</h3>${meet.length?meet.map(e=>`<div class="row2"><span style="flex:1">${esc(e.t)}</span><span style="color:var(--mut);font-size:13px">${DAYS[e.d]} ${fmt(e.s)} · ${e.w}</span></div>`).join(''):'<div style="color:var(--mut)">No meetings booked.</div>'}</section>`;
+ h+=`<section class="card" style="padding:14px 16px"><h3 style="font-size:16px">Client and approvals</h3><div class="row2"><span style="color:var(--mut);flex:0 0 110px">Client</span>${esc(pd.client)}</div><div class="row2"><span style="color:var(--mut);flex:0 0 110px">Contact</span>${esc(pd.contact)}</div><div class="row2"><span style="color:var(--mut);flex:0 0 110px">Type · phase</span>${esc(pd.type)} · ${esc(pd.phase)}</div><div class="row2"><span style="color:var(--mut);flex:0 0 110px">Dates</span>${pd.start} to ${pd.end}</div><div class="row2"><span style="color:var(--mut);flex:0 0 110px">Awaiting client</span>${rev.length?rev.map(c=>esc(c.t.replace(k+': ',''))).join(', '):'Nothing in review'}</div></section>`;
+ const rk=pd.risks.concat(p.why);
+ h+=`<section class="card" style="padding:14px 16px"><h3 style="font-size:16px">Risks and issues</h3>${rk.length?rk.map(r=>`<div class="row2">${I('bolt',16)}<span style="flex:1">${esc(r)}</span></div>`).join(''):'<div style="color:var(--mut)">No open risks.</div>'}</section>`;
+ h+=`<section class="card" style="padding:14px 16px"><h3 style="font-size:16px">Recent automation activity</h3>${logs.length?logs.slice(0,4).map(l=>`<div class="row2">${I('bolt',16)}<span style="flex:1">${esc(l.text)}</span></div>`).join(''):'<div style="color:var(--mut)">Nothing yet for this project.</div>'}</section></div><div style="font-size:12px;color:var(--mut)">Sample data for illustration.</div>`;return h}
+function teamView(){return `<div class="card" style="padding:14px 16px">Sample data. Available capacity = ${CONTR} contracted hours − ${ADMIN} admin − ${MEET} internal meetings − time off. A healthy band is 70–100%, the same threshold the leadership automation watches. Click a person for their breakdown.</div>
+ <div class="card" style="overflow-x:auto"><div style="min-width:680px"><div class="trow thead"><span>Person</span><span>Utilization</span><span>Committed</span><span>Open tasks</span><span>Status</span></div>${NAMES.map(n=>{const h=pH(n),st=stat(h.pct);return `<button class="trow" data-act="person" data-n="${n}"><span><b>${n}</b><br><span style="color:var(--mut);font-size:12px">${PER[n].role}</span></span><span>${bar(h.pct,h.pct>100?'#C2410C':PEOPLE[n][2])}<span style="font-size:12px">${h.pct}%</span></span><span>${h.committed} of ${h.avail} h</span><span>${h.open.length}</span><span>${pill(st[0],st[1],st[2])}</span></button>`}).join('')}</div></div>`}
+function personView(){const n=S.person,h=pH(n),P=PER[n],st=stat(h.pct),dayH=DAYS.map((d,i)=>D.events.filter(e=>e.w===n&&e.d===i).reduce((a,e)=>a+e.e-e.s,0));
+ const PC={Lumen:'#5B4BFF',Orchid:'#E8743B',Atlas:'#1E9E86','Meetings & other':'#2F7BD0','Other client work':'#B8BAC0'},ks=Object.keys(h.alloc),tot=Math.max(h.committed,h.avail);
+ let o=back('team','Team workload')+`<div class="tiles">${tile('Utilization',h.pct+'%',pill(st[0],st[1],st[2]))}${tile('Committed',h.committed+' h','of '+h.avail+' h available')}${tile(h.committed>h.avail?'Over by':'Free',Math.abs(h.avail-h.committed)+' h',h.committed>h.avail?'Needs rebalancing':'Room for new work')}${tile('Open tasks',h.open.length,'on the board')}</div>`;
+ if(h.pct>100)o+=`<div class="banner" style="background:#FFF1E8;border:1px solid #F4B88F;color:#7C2D12"><div style="flex:1 1 240px"><b>${n} is over-allocated.</b> Tempo can move one task to whoever has the most room.</div><button class="btn pri" data-act="rebal" data-n="${n}">${I('spark')}Rebalance with AI</button></div>`;
+ o+=`<div class="grid2"><section class="card" style="padding:14px 16px"><h3 style="font-size:16px">Capacity this week</h3>${[['Contracted hours',CONTR],['Admin',-ADMIN],['Internal meetings',-MEET],['Time off',0]].map(r=>`<div class="row2"><span style="flex:1">${r[0]}</span><span>${r[1]>0?r[1]:r[1]<0?'−'+(-r[1]):'0'} h</span></div>`).join('')}<div class="row2"><b style="flex:1">Available</b><b>${h.avail} h</b></div></section>
+ <section class="card" style="padding:14px 16px"><h3 style="font-size:16px">Where the time goes</h3><div style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:#E8E8E3;margin:10px 0">${ks.map(k=>`<i style="display:block;height:14px;width:${h.alloc[k]/tot*100}%;background:${PC[k]||'#6B7280'}"></i>`).join('')}</div>${ks.map(k=>`<div class="row2" style="padding:4px 0"><span style="width:12px;height:12px;border-radius:3px;background:${PC[k]||'#6B7280'}"></span><span style="flex:1">${esc(k)}</span><span>${h.alloc[k]} h</span></div>`).join('')}</section>
+ <section class="card" style="padding:14px 16px"><h3 style="font-size:16px">Booked time by day</h3><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px">${dayH.map((x,i)=>`<div style="text-align:center;padding:10px 4px;border-radius:10px;background:${x>=6?'#FFE1D6':x>=3?'#E9E6FF':'#F5F5F2'}"><div style="font-size:12px;color:var(--mut)">${DAYS[i]}</div><b>${x} h</b></div>`).join('')}</div><div style="font-size:12px;color:var(--mut);margin-top:8px">Meetings and focus blocks on the calendar</div></section>
+ <section class="card" style="padding:14px 16px"><h3 style="font-size:16px">Open tasks</h3>${h.open.length?h.open.map(c=>`<div class="row2"><div style="flex:1 1 150px"><div>${esc(c.t)}</div><div style="font-size:12px;color:var(--mut)">due ${esc(c.due)} · ${COLN[c.c]}</div></div>${mvBtns(c)}</div>`).join(''):'<div style="color:var(--mut)">Nothing open.</div>'}</section>
+ <section class="card" style="padding:14px 16px"><h3 style="font-size:16px">This week’s bookings</h3>${h.evs.length?h.evs.slice().sort((a,b)=>a.d-b.d||a.s-b.s).map(e=>`<div class="row2"><span style="flex:1">${esc(e.t)}</span><span style="color:var(--mut);font-size:13px">${DAYS[e.d]} ${fmt(e.s)}–${fmt(e.e)}</span></div>`).join(''):'<div style="color:var(--mut)">Nothing booked.</div>'}</section>
+ <section class="card" style="padding:14px 16px"><h3 style="font-size:16px">Profile</h3><div class="row2"><span style="color:var(--mut);flex:0 0 90px">Role</span>${P.role}</div><div class="row2"><span style="color:var(--mut);flex:0 0 90px">Skills</span><span style="display:flex;gap:6px;flex-wrap:wrap">${P.skills.map(x=>pill(x,'#F5F5F2','#17181A')).join('')}</span></div><div class="row2"><span style="color:var(--mut);flex:0 0 90px">Time off</span>${P.off}</div></section></div><div style="font-size:12px;color:var(--mut)">Sample data. Each open task counts as ${TASKH} hours.</div>`;return o}
+function featView(){const lv=[['must','Must have'],['nice','Nice to have'],['skip','Not needed']];
+ const g=k=>FEATS.filter(f=>S.interest[f[0]]===k).map(f=>'- '+f[0]).join('\n')||'- (none yet)';
+ return `<div class="card" style="padding:16px">Use this in the client conversation: ask which AI features matter most. Their answers build the summary at the bottom.</div>
+ <div style="display:grid;gap:10px">${FEATS.map((f,i)=>`<div class="card" style="padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center"><div style="flex:1 1 260px"><b>${esc(f[0])}</b><span class="ai-b">AI</span><div style="color:var(--mut)">${esc(f[1])}</div></div><div class="seg" role="group" aria-label="${esc(f[0])}">${lv.map(([k,l])=>`<button class="${S.interest[f[0]]===k?'on':''}" data-act="int" data-f="${i}" data-k="${k}">${l}</button>`).join('')}</div></div>`).join('')}</div>
+ <div class="card" style="padding:16px"><b>Client priorities</b><pre style="white-space:pre-wrap;font:13px/1.5 Inter,sans-serif;margin:8px 0 0">Must have:\n${esc(g('must'))}\n\nNice to have:\n${esc(g('nice'))}\n\nNot needed:\n${esc(g('skip'))}</pre></div>`}
+
+function topbar(){const mi=(act,ic,t,dis)=>`<button class="mi" role="menuitem" data-act="${act}" ${dis?'disabled':''}>${I(ic)}${t}</button>`;
+ return `<div class="topbar"><span style="color:var(--mut);font-size:13px">Concept preview prepared for your studio</span><div class="brand${S.menu?' open':''}"><button class="bb" data-act="menu" aria-haspopup="menu" aria-expanded="${S.menu}">${S.logo?`<img src="${S.logo}" alt="" style="height:30px;max-width:90px;object-fit:contain">`:'<span class="lg">DS</span>'}<b>Design Studio</b><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="bm" role="menu"><div>${mi('hl','board',S.hideL?'Show menu':'Hide menu')}${mi('hr','spark',S.hideR?'Show assistant':'Hide assistant')}${mi('undo','undo','Undo',!past.length)}${mi('redo','redo','Redo',!future.length)}${mi('lock','lock','Lock preview')}<label class="mi">${I('spark')}Upload logo<input class="vh" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-f="logo" aria-label="Upload your studio logo"></label>${S.logo?mi('logoclear','trash','Remove logo'):''}</div></div></div></div>`}
+function appHTML(){const l=load(),V=S.view,T={cal:'This week',board:'Project board',auto:'Studio automations',feat:'AI features',projs:'Projects',team:'Team workload'},title=V==='proj'?PD[S.proj].name:V==='person'?S.person:T[V];
+ const nav=(v,ic,t)=>`<button class="nav${V===v?' on':''}" data-act="nav" data-v="${v}">${I(ic)}${t}</button>`;
+ return topbar()+`<div class="app">${S.hideL?'':`<aside class="side"><div style="display:flex;align-items:center;gap:10px;padding:0 8px"><div style="width:32px;height:32px;border-radius:10px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center">${I('spark')}</div><div><h2 style="font-size:20px">Tempo</h2><div style="font-size:11px;color:var(--mut)">Concept demo</div></div></div>
+ <nav aria-label="Views">${nav('cal','cal','Calendar')}${nav('board','board','Board')}${nav('auto','bolt','Automations')}${nav('feat','spark','AI features')}</nav>
+ <div><button class="lk" data-act="projs">PROJECTS ›</button><div style="display:flex;flex-direction:column;gap:2px">${pkeys().map(k=>`<button class="plink${V==='proj'&&S.proj===k?' on':''}" data-act="proj" data-p="${esc(k)}"><span style="width:10px;height:10px;border-radius:3px;background:${(PROJ[k]||['#ECECE7'])[0]};border:1px solid ${(PROJ[k]||['#8A8D93'])[1]}"></span><span style="flex:1">${esc(PD[k].name)}</span><span aria-label="${pinfo(k).risk?'At risk':'On track'}" style="width:8px;height:8px;border-radius:50%;background:${pinfo(k).risk?'#E8743B':'#1E9E86'}"></span></button>`).join('')}</div></div>
+ <div><button class="lk" data-act="team">TEAM LOAD ›</button><div style="display:flex;flex-direction:column;gap:2px">${NAMES.map(n=>`<button class="plink${V==='person'&&S.person===n?' on':''}" data-act="person" data-n="${n}" style="flex-direction:column;align-items:stretch;gap:0"><span style="display:flex;justify-content:space-between;font-size:13px"><span>${n}</span><span style="color:${l[n]>100?'#C2410C':'var(--mut)'}">${l[n]}%</span></span><span style="height:6px;border-radius:3px;background:#E8E8E3;margin-top:5px"><span style="display:block;height:6px;border-radius:3px;width:${Math.min(l[n],100)}%;background:${l[n]>100?'#C2410C':PEOPLE[n][2]}"></span></span></button>`).join('')}</div></div></aside>`}
+ <main class="main"><header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px"><div><div style="color:var(--mut);font-size:13px">Wednesday, 9 December</div><h1 style="font-size:30px;letter-spacing:-.01em">${title}</h1></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="hl" aria-pressed="${!S.hideL}">${S.hideL?'Show menu':'Hide menu'}</button><button class="btn" data-act="hr" aria-pressed="${!S.hideR}">${S.hideR?'Show assistant':'Hide assistant'}</button><button class="btn" data-act="lock">${I('lock')}Lock</button><button class="btn" data-act="undo" ${past.length?'':'disabled'}>${I('undo')}Undo</button><button class="btn" data-act="redo" ${future.length?'':'disabled'}>${I('redo')}Redo</button></div></header>
+ ${S.hideL?`<div class="seg" role="group" aria-label="Views">${[['cal','Calendar'],['board','Board'],['auto','Automations'],['feat','AI features']].map(([v,t])=>`<button class="${V===v?'on':''}" data-act="nav" data-v="${v}">${t}</button>`).join('')}</div>`:''}
+ ${V==='cal'?calView():V==='board'?boardView():V==='auto'?autoView():V==='projs'?projsView():V==='proj'?projView():V==='team'?teamView():V==='person'?personView():featView()}</main>
+ ${S.hideR?'':`<aside class="ai"><div style="display:flex;align-items:center;gap:8px;color:var(--acc)">${I('spark',22)}<h2 style="font-size:18px;color:var(--ink)">Tempo Assistant</h2></div>
+ <div id="msgs" style="flex:1;display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow-y:auto">${S.msgs.map(m=>`<div class="msg ${m.r}">${esc(m.t)}</div>`).join('')}</div>
+ <div style="display:flex;flex-direction:column;gap:8px">${['Fix this week’s conflicts','Plan the Orchid Café rebrand','Draft the weekly client update','Who has capacity?','Book focus time'].map(c=>`<button class="chip" data-act="chip" data-q="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+ <form data-form="ask" style="display:flex;gap:8px"><input class="fld" name="q" aria-label="Ask the assistant" placeholder="Ask or tell Tempo…" style="flex:1;min-width:0" autocomplete="off"><button class="btn pri ib" aria-label="Send">${I('send')}</button></form>
+ <div style="font-size:11px;color:var(--mut);line-height:1.4">Concept demo with sample data. Replies are simulated; the real product would use an AI model on your studio’s data.</div></aside>`}</div>`}
+
+const CFG={hash:'1sh2goas0ai',expires:'2026-12-16',status:'status.json'};
+const h53=(s,seed=0)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
+let unlocked=false,lmsg='',checking=false;
+const expired=()=>new Date()>new Date(CFG.expires+'T23:59:59');
+const lockHTML=()=>`<div class="lock"><div class="card" style="padding:36px 32px;max-width:420px;width:100%"><div style="color:var(--mut)">${I('lock',32)}</div><h1 style="font-size:22px;margin:12px 0 6px">${expired()?'This preview has expired':'Private preview'}</h1>${expired()?'<p style="color:var(--mut);margin:0">Please contact the sender for a new link.</p>':`<p style="color:var(--mut);margin:0 0 16px">Enter the access code you were given to open it.</p><form data-form="code" style="display:flex;gap:8px"><input class="fld" name="c" type="password" aria-label="Access code" placeholder="Access code" autocomplete="off" style="flex:1;min-width:0"><button class="btn pri">${checking?'Checking…':'Open'}</button></form><p role="status" style="color:#C2410C;margin:10px 0 0;min-height:20px">${esc(lmsg)}</p>`}</div></div>`;
+function render(){const allowed=unlocked&&!expired();const r=$('#root');const q=document.querySelector('[name=q]'),qv=q?q.value:'';
+ r.innerHTML=allowed?appHTML():lockHTML();document.title=allowed?'Tempo - AI Calendar and Project Manager (concept)':'Private preview';
+ const m=$('#msgs');if(m)m.scrollTop=m.scrollHeight;const q2=document.querySelector('[name=q]');if(q2&&qv)q2.value=qv;
+ if(S.toast&&allowed){const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.innerHTML=`<span>${esc(S.toast.m)}</span>${S.toast.u?'<button class="btn" data-act="undo">Undo</button>':''}`;r.appendChild(d)}}
+let RJ=null,usedHash='';
+async function remote(){if(!CFG.status)return true;try{const x=await fetch(CFG.status+(CFG.status.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});const j=await x.json();RJ=j;return !!j&&j.open===true}catch(e){return false}}
+const curHash=()=>(RJ&&RJ.hash)||CFG.hash;
+document.addEventListener('submit',async e=>{if(e.target.dataset.form!=='code')return;e.preventDefault();const v=String(new FormData(e.target).get('c')||'').trim().toLowerCase();
+ checking=true;render();const ok=await remote();checking=false;if(!ok){lmsg='This preview is not available right now.';render();return}
+ if(h53(v)!==curHash()){lmsg='That code is not correct.';render();return}usedHash=curHash();lmsg='';unlocked=true;render()});
+document.addEventListener('click',e=>{if(e.target.closest('[data-act=lock]')){unlocked=false;lmsg='';render()}});
+setInterval(async()=>{if(!unlocked)return;if(expired()||!(await remote())||curHash()!==usedHash){unlocked=false;lmsg='';render()}},20000);
+/* ---- events ---- */
+document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act,id=+a.dataset.id;if(act!=='menu'&&a.closest('.bm')&&S.menu)S.menu=false;
+ if(act==='slot'){if(e.target.closest('.ev'))return;const y=e.clientY-a.getBoundingClientRect().top,s=Math.min(17,9+Math.floor(y/24)/2),d=+a.dataset.d;let nid;
+  commit('Event added',()=>{nid=D.nid++;D.events.push({id:nid,d,s,e:s+1,t:'New event',w:'Mia'})});S.sel=nid;render();return}
+ if(act==='evsel'){S.sel=S.sel===id?null:id;render()}
+ else if(act==='evclose'){S.sel=null;render()}
+ else if(act==='evdel'){const ev=D.events.find(x=>x.id===S.sel);commit('Event deleted',()=>{D.events=D.events.filter(x=>x.id!==S.sel)});S.sel=null;render()}
+ else if(act==='nav'){S.view=a.dataset.v;S.sel=null;render()}
+ else if(act==='mv')moveCard(id,+a.dataset.dir);
+ else if(act==='cdel'){const c=D.cards.find(x=>x.id===id);commit('Task deleted',()=>{D.cards=D.cards.filter(x=>x.id!==id)})}
+ else if(act==='addopen'){S.addOpen=true;render()}else if(act==='addclose'){S.addOpen=false;render()}
+ else if(act==='fix'){S.msgs.push({r:'u',t:'Fix this week’s conflicts'},{r:'a',t:fixConflicts()});render()}
+ else if(act==='chip')ask(a.dataset.q);
+ else if(act==='hl'){S.hideL=!S.hideL;render()}else if(act==='hr'){S.hideR=!S.hideR;render()}
+ else if(act==='menu'){S.menu=!S.menu;render()}
+ else if(act==='logoclear'){S.logo=null;say('Logo removed',false);render()}
+ else if(act==='proj'){S.proj=a.dataset.p;S.view='proj';S.sel=null;render()}
+ else if(act==='projs'){S.view='projs';render()}
+ else if(act==='team'){S.view='team';render()}
+ else if(act==='person'){S.person=a.dataset.n;S.view='person';render()}
+ else if(act==='ms'){const k=a.dataset.p,m=D.ms[k][+a.dataset.i];commit('Milestone '+(m.x?'reopened':'completed'),()=>{m.x=m.x?0:1;if(m.x)fire('fin1','Milestone “'+m.t+'” completed ('+PD[k].client+'): invoice draft created for approval.')})}
+ else if(act==='rebal'){const n=a.dataset.n,c=D.cards.find(x=>x.w===n&&x.c===0)||D.cards.find(x=>x.w===n&&x.c<3),t=lightest().find(x=>x!==n);if(!c){say('No open task to reassign.',false);render();return}
+  commit('Reassigned “'+c.t+'” to '+t,()=>{c.w=t;fire('ops2','Over-allocation on '+n+': “'+c.t+'” reassigned to '+t+'.')})}
+ else if(act==='undo')undo();else if(act==='redo')redo();
+ else if(act==='tg')commit('Automation '+(D.rules[a.dataset.id]?'turned off':'turned on'),()=>{D.rules[a.dataset.id]=!D.rules[a.dataset.id]});
+ else if(act==='allon'||act==='alloff')commit('Automations updated',()=>{RULES.filter(r=>S.filter==='all'||r.team===S.filter).forEach(r=>D.rules[r.id]=act==='allon')});
+ else if(act==='filt'){S.filter=a.dataset.t;render()}
+ else if(act==='int'){const f=FEATS[+a.dataset.f][0];S.interest[f]=S.interest[f]===a.dataset.k?undefined:a.dataset.k;render()}
+ else if(act==='reset'){D=seed();past=[];future=[];S.msgs=intro();S.sel=null;S.interest={};S.toast=null;render()}});
+document.addEventListener('change',e=>{const f=e.target.dataset.f;if(!f||f==='logo'||!S.sel||e.target.closest('[data-act=int]'))return;const ev=D.events.find(x=>x.id===S.sel);if(!ev)return;let v=e.target.value;
+ commit('Event updated',()=>{if(f==='t')ev.t=v.trim()||'Untitled';else if(f==='w')ev.w=v;else ev[f]=+v;if(ev.e<=ev.s){if(f==='e')ev.s=ev.e-.5;else ev.e=Math.min(18,ev.s+.5);if(ev.e<=ev.s)ev.s=ev.e-.5}})});
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-f=logo]'))return;const f=t.files&&t.files[0];if(!f)return;if(f.size>1500000){say('Please choose an image under 1.5 MB',false);render();return}
+ const r=new FileReader();r.onload=()=>{const u=String(r.result);if(u.indexOf('data:image/')===0){S.logo=u;S.menu=false;say('Logo updated',false);render()}};r.readAsDataURL(f)});
+document.addEventListener('submit',e=>{const f=e.target.dataset.form;if(!f)return;e.preventDefault();const fd=new FormData(e.target);
+ if(f==='ask'){ask(fd.get('q')||'');return}
+ if(f==='add'){const t=(fd.get('t')||'').trim();if(!t)return;const p=fd.get('p'),w=lightest()[0];S.addOpen=false;commit('Task added and assigned to '+w,()=>D.cards.push({id:D.nid++,t:p+': '+t,p,w,due:'Dec 18',c:0}))}});
+document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('.bc');if(c){S.drag=+c.dataset.id;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',String(S.drag))}catch(x){}}});
+document.addEventListener('dragover',e=>{if(e.target.closest&&e.target.closest('.bcol'))e.preventDefault()});
+document.addEventListener('drop',e=>{const col=e.target.closest&&e.target.closest('.bcol');if(!col||S.drag==null)return;e.preventDefault();const c=D.cards.find(x=>x.id===S.drag),n=+col.dataset.col;S.drag=null;if(c&&c.c!==n)moveCard(c.id,n-c.c)});
+
+render();
+</script>
+</body>
+</html>
